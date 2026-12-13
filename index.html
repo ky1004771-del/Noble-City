@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SIGNIEL 노블시티 제작서</title>
+  <meta name="theme-color" content="#0d0720">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="노블시티 제작서">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    html, body { margin:0; height:100%; background:#0d0720; }
+    iframe { position:fixed; inset:0; width:100%; height:100%; border:0; background:#0d0720; }
+    #installBtn { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); z-index:10; display:none; align-items:center; gap:4px; padding:0 0 0 14px; height:42px; border-radius:999px; border:2px solid #a8660a; background:linear-gradient(#ffe38a,#f2a516); color:#3d2200; font:700 14px/1 "Noto Sans KR", system-ui, sans-serif; box-shadow:0 4px 0 #7a4500, 0 8px 20px #000a; }
+    #installBtn button { all:unset; cursor:pointer; }
+    #installBtn .go { padding:0 4px 0 0; }
+    #installBtn .x { width:34px; text-align:center; opacity:.55; font-size:15px; }
+    #installBtn .x:hover { opacity:1; }
+    #help { position:fixed; inset:0; z-index:11; display:none; place-items:center; background:#000b; padding:20px; }
+    #help .box { max-width:340px; padding:22px; border-radius:16px; background:#1a1038; border:2px solid #c4a5ff77; color:#f1eaff; font:400 15px/1.7 "Noto Sans KR", system-ui, sans-serif; }
+    #help h3 { margin:0 0 8px; font-size:18px; color:#ffe9a8; }
+    #help b { color:#ffd35a; }
+    #help button { margin-top:14px; width:100%; height:42px; border-radius:10px; border:2px solid #a8660a; background:linear-gradient(#ffe38a,#f2a516); color:#3d2200; font:700 15px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <!-- ▼ 여기에 Apps Script 웹 앱 주소(.../exec)를 넣으세요 -->
+  <iframe id="app" title="노블시티 제작서" allow="clipboard-write; fullscreen"></iframe>
+
+  <div id="installBtn"><button class="go" id="installGo">📲 앱 설치</button><button class="x" id="installX" aria-label="닫기">✕</button></div>
+
+  <div id="help"><div class="box">
+    <h3>홈 화면에 추가하기</h3>
+    <div id="helpBody"></div>
+    <button id="helpClose">확인</button>
+  </div></div>
+
+<script>
+const APP_URL = "여기에_Apps_Script_웹앱_주소(exec)를_붙여넣기";
+
+document.getElementById("app").src = APP_URL;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+const $ = id => document.getElementById(id);
+const btn = $("installBtn");
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const ua = navigator.userAgent;
+const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let prompt = null;
+let hidden = false;
+try { hidden = localStorage.getItem("installHidden") === "1"; } catch (_) {}
+
+const show = () => { if (!standalone && !hidden) btn.style.display = "flex"; };
+
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; show(); });
+window.addEventListener("appinstalled", () => { btn.style.display = "none"; prompt = null; });
+if (isIOS) show();   // 아이폰은 자동 설치창이 없어서 안내를 보여줘요
+
+$("installGo").addEventListener("click", async () => {
+  if (prompt) {
+    prompt.prompt();
+    await prompt.userChoice.catch(() => {});
+    prompt = null;
+    btn.style.display = "none";
+  } else {
+    $("helpBody").innerHTML = isIOS
+      ? "사파리 아래의 <b>공유 버튼(□↑)</b>을 누르고<br><b>「홈 화면에 추가」</b>를 눌러 주세요.<br><small>※ 크롬이 아니라 <b>사파리</b>에서 열어야 해요.</small>"
+      : "브라우저 메뉴(⋮)에서<br><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 눌러 주세요.";
+    $("help").style.display = "grid";
+  }
+});
+$("helpClose").addEventListener("click", () => $("help").style.display = "none");
+$("installX").addEventListener("click", () => {
+  btn.style.display = "none";
+  try { localStorage.setItem("installHidden", "1"); } catch (_) {}
+});
+</script>
+</body>
+</html>
